@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#E63946">
+  <link rel="manifest" href="/static/merchant/manifest.json">
+  <title>SpareLink • Merchant Empire</title>
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"/>
+
+  <!-- Leaflet for Map -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <style>
+    :root {
+      --red: #E63946;
+      --dark: #1a1a1a;
+      --gray: #f4f4f4;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background:#fafafa; min-height:100vh; display:flex; flex-direction:column; }
+    .container { flex:1; padding-bottom:70px; }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--red);
+      color: white;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .logo { font-size: 28px; font-weight: 900; letter-spacing: 2px; }
+    .topbar select { padding: 8px; border-radius: 8px; border: none; }
+    .topbar .revenue { font-weight: bold; font-size: 18px; }
+    .topbar i { font-size: 24px; cursor: pointer; margin-left: 15px; transition: 0.3s; }
+    .topbar i:hover { transform: scale(1.2); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      overflow-x: auto;
+      background: white;
+      border-bottom: 1px solid #ddd;
+      position: sticky;
+      top: 68px;
+      z-index: 999;
+      padding: 0 10px;
+    }
+    .tab {
+      padding: 16px 20px;
+      white-space: nowrap;
+      font-weight: 600;
+      color: #666;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    .tab.active { color: var(--red); border-bottom: 3px solid var(--red); }
+
+    /* Pages */
+    .page { display: none; padding: 20px; }
+    .page.active { display: block; animation: fadeIn 0.4s; }
+    @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+
+    .stats { display: grid; grid-template-columns: repeat(2,1fr); gap: 15px; margin: 20px 0; }
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+    .card h3 { font-size: 26px; color: var(--red); margin-bottom: 5px; }
+
+    .section { margin: 25px 0; }
+    .section h2 { color: #222; margin-bottom: 15px; font-size: 22px; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+    th, td { padding: 14px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #f8f9fa; font-weight: 600; }
+
+    button, .btn-primary {
+      background: var(--red);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-primary { width: 100%; padding: 16px; font-size: 18px; margin: 10px 0; }
+
+    .blink { animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: 0.4; } }
+
+    .map-container { height: 300px; margin: 20px 0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    #map { height: 100%; }
+
+    .hidden { display: none; }
+    .text-center { text-align: center; color: #888; padding: 40px 0; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="logo">SpareLink</div>
+      <select id="branchSelect">
+        <option>Ladipo Main Branch</option>
+        <option>Abuja Branch</option>
+        <option>Port Harcourt</option>
+        <option>All Branches</option>
+      </select>
+      <div class="revenue" id="todayRevenue">₦0 Today</div>
+      <i class="fas fa-cog" onclick="openTab('settings')"></i>
+      <i class="fas fa-user-circle" onclick="openTab('profile')"></i>
+    </header>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <div class="tab active" data-tab="dashboard">Dashboard</div>
+      <div class="tab" data-tab="orders">Orders</div>
+      <div class="tab" data-tab="inventory">Inventory</div>
+      <div class="tab" data-tab="mechanic-jobs">Mechanic Jobs</div>
+      <div class="tab" data-tab="analytics">Analytics</div>
+      <div class="tab" data-tab="reviews">Reviews</div>
+      <div class="tab" data-tab="staff">Staff & Mechanics</div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="page active">
+      <div class="stats">
+        <div class="card"><h3 id="newOrders">0</h3><p>New Orders</p></div>
+        <div class="card"><h3 id="codCollected">₦0</h3><p>COD Collected</p></div>
+        <div class="card"><h3 id="activeRiders">0</h3><p>Active Riders</p></div>
+        <div class="card"><h3 id="onlineSales">0</h3><p>Online Sales</p></div>
+      </div>
+
+      <div id="emergencyAlert" class="card blink hidden" style="background:var(--red);color:white;">
+        <h3>MECHANIC JOB ACTIVE!</h3>
+        <p id="emergencyText">Customer needs help...</p>
+        <button onclick="openTab('mechanic-jobs')">VIEW NOW</button>
+      </div>
+
+      <div class="map-container"><div id="map"></div></div>
+
+      <div class="section">
+        <h2>Latest Orders <span style="color:var(--red);cursor:pointer;" onclick="playBell()">New</span></h2>
+        <div id="recentOrders">Loading orders...</div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div id="orders" class="page">
+      <h2>All Orders</h2>
+      <div id="ordersList">Loading orders...</div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div id="inventory" class="page">
+      <h2>Live Inventory</h2>
+      <div class="stats">
+        <div class="card"><h3 id="totalItems">0</h3><p>Total Items</p></div>
+        <div class="card"><h3 id="lowStockCount">0</h3><p>Low Stock</p></div>
+        <div class="card"><h3 id="inventoryWorth">₦0</h3><p>Total Worth</p></div>
+      </div>
+      <input type="text" placeholder="Search product..." style="width:100%;padding:15px;border-radius:12px;margin:15px 0;" />
+      <div id="inventoryList">Loading inventory...</div>
+    </div>
+
+    <!-- MECHANIC JOBS (Former Emergency) -->
+    <div id="mechanic-jobs" class="page">
+      <h2>Mechanic Jobs</h2>
+      <button class="btn-primary">Play Live Audio Feed</button>
+      <div class="stats">
+        <div class="card"><h3 id="jobsToday">0</h3><p>Today</p></div>
+        <div class="card" style="background:var(--red);color:white;"><h3 id="activeJobs">0</h3><p>Active</p></div>
+        <div class="card"><h3 id="totalEarned">₦0</h3><p>Earned</p></div>
+      </div>
+      <div id="mechanicJobsList" class="section">Loading jobs...</div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div id="analytics" class="page">
+      <h2>Analytics</h2>
+      <div class="stats">
+        <div class="card"><h3 id="monthlyRevenue">₦0</h3><p>This Month</p></div>
+        <div class="card"><h3 id="totalOrdersMonth">0</h3><p>Orders</p></div>
+        <div class="card"><h3 id="riderPayouts">₦0</h3><p>Rider Payouts</p></div>
+      </div>
+      <div id="topSellingParts">Loading top parts...</div>
+    </div>
+
+    <!-- REVIEWS -->
+    <div id="reviews" class="page">
+      <h2>Customer Reviews</h2>
+      <div class="stats">
+        <div class="card"><h3 id="shopRating">0.0</h3><p>Rating</p></div>
+        <div class="card"><h3 id="reviewCount">0</h3><p>Total</p></div>
+      </div>
+      <div id="reviewsList">Loading reviews...</div>
+    </div>
+
+    <!-- STAFF & MECHANICS -->
+    <div id="staff" class="page">
+      <h2>Staff & Mechanics</h2>
+      <button class="btn-primary" onclick="openAddStaff()">+ Add New Staff / Mechanic</button>
+      <div id="staffList">Loading staff and mechanics...</div>
+    </div>
+
+    <!-- SETTINGS (Hidden Tab) -->
+    <div id="settings" class="page">
+      <h2>Settings</h2>
+      <div class="section">
+        <input type="text" id="shopName" placeholder="Shop Name" style="width:100%;padding:15px;border-radius:12px;margin:10px 0;" />
+        <input type="text" id="deliveryFee" placeholder="Default Delivery Fee" style="width:100%;padding:15px;border-radius:12px;margin:10px 0;" />
+        <label><input type="checkbox" checked> Play sound on new order</label><br><br>
+        <button class="btn-primary">Save Changes</button>
+      </div>
+    </div>
+
+    <!-- PROFILE (Hidden Tab) -->
+    <div id="profile" class="page">
+      <h2>Merchant Profile</h2>
+      <div class="card" style="text-align:center;padding:30px;">
+        <i class="fas fa-user-circle" style="font-size:100px;color:#ccc;"></i>
+        <h3 id="merchantName">Loading...</h3>
+        <p id="merchantPhone">Loading...</p>
+        <p id="merchantEmail">Loading...</p>
+        <button class="btn-primary" style="margin-top:20px;">Edit Profile</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bell Sound -->
+  <audio id="bell" src="https://assets.mixkit.co/sfx/preview/mixkit-bell-notification-933.mp3"></audio>
+
+  <script>
+    const API = "http://127.0.0.1:8000/api";
+    const WS_URL = "ws://127.0.0.1:8001/ws/merchant/dashboard/";
+    let socket;
+    let map, userMarker;
+
+    // Tab System
+    function openTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(tabName).classList.add('active');
+      if (tabName !== 'settings' && tabName !== 'profile') {
+        document.querySelector(`.tab[data-tab="${tabName}"]`)?.classList.add('active');
+      }
+      history.replaceState(null, '', `#${tabName}`);
+    }
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => openTab(tab.dataset.tab);
+    });
+
+    if (location.hash) openTab(location.hash.substring(1));
+
+    function playBell() {
+      document.getElementById('bell').play();
+    }
+
+    // WebSocket & Live Updates
+    function connectWebSocket() {
+      socket = new WebSocket(WS_URL + localStorage.getItem("access_token") + "/");
+
+      socket.onopen = () => console.log("WebSocket Connected");
+      socket.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+        if (data.type === "new_order") { playBell(); loadDashboard(); }
+        if (data.type === "emergency_call") {
+          document.getElementById("emergencyAlert").classList.remove("hidden");
+          document.getElementById("emergencyText").textContent = `${data.customer} • ${data.problem}`;
+        }
+      };
+      socket.onclose = () => setTimeout(connectWebSocket, 3000);
+    }
+
+    function loadDashboard() {
+      fetch(`${API}/merchant/dashboard/`, { headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` }})
+        .then(r => r.json())
+        .then(d => {
+          document.getElementById("todayRevenue").textContent = `₦${d.revenue_today.toLocaleString()} Today`;
+          document.getElementById("newOrders").textContent = d.new_orders;
+          document.getElementById("codCollected").textContent = `₦${d.cod_collected.toLocaleString()}`;
+          document.getElementById("activeRiders").textContent = d.active_riders;
+        });
+    }
+
+    // Initialize
+    window.onload = () => {
+      if (!localStorage.getItem("access_token")) window.location.href = "login.html";
+      loadDashboard();
+      connectWebSocket();
+      initMap();
+    };
+
+    function initMap() {
+      map = L.map('map').setView([6.5244, 3.3792], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+      userMarker = L.marker([6.5244, 3.3792]).addTo(map).bindPopup("Your Shop").openPopup();
+    }
+  </script>
+</body>
+</html>

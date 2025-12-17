@@ -1,0 +1,24 @@
+* { margin:0; padding:0; box-sizing:border-box; font-family:Arial; }
+body { background:#f4f6f9; }
+.container { max-width:1000px; margin:auto; padding:10px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; background:#1a1a2e; color:white; padding:15px; border-radius:10px; }
+.logo { font-size:24px; font-weight:bold; }
+.revenue { font-size:20px; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin:20px 0; }
+.card { background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,0.1); }
+.map-container { position:relative; height:300px; margin:20px 0; border-radius:10px; overflow:hidden; }
+#map { height:100%; }
+.map-legend { position:absolute; bottom:10px; left:10px; background:white; padding:10px; border-radius:5px; }
+.section h2 { margin:20px 0 10px; }
+.bell { background:red; color:white; padding:5px 10px; border-radius:50%; animation:blink 1s infinite; }
+@keyframes blink { 50% { opacity:0.5; } }
+.orders-table { width:100%; border-collapse:collapse; background:white; }
+.orders-table th, .orders-table td { padding:12px; text-align:left; border-bottom:1px solid #ddd; }
+.btn-primary { background:#e63946; color:white; padding:15px; width:100%; border:none; font-size:18px; margin:20px 0; border-radius:10px; }
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:#1a1a2e; display:flex; }
+.bottom-nav a { flex:1; padding:15px; text-align:center; color:white; text-decoration:none; }
+.bottom-nav a.active { background:#e63946; }
+.modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); }
+.modal-content { background:white; margin:10% auto; padding:20px; width:90%; max-width:500px; border-radius:10px; }
+.close { float:right; font-size:30px; cursor:pointer; }
+.print-card { border:2px dashed #e63946; padding:20px; margin:20px 0; text-align:center; border-radius:10px; }

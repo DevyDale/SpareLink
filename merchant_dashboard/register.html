@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#E63946">
+  <title>Join SpareLink Empire</title>
+  <style>
+    body { 
+      background: #E63946; 
+      display: grid; 
+      place-items: center; 
+      min-height: 100vh; 
+      margin: 0; 
+      font-family: 'Segoe UI', sans-serif; 
+      padding: 20px 0; 
+    }
+    .box { 
+      background: white; 
+      padding: 45px; 
+      border-radius: 24px; 
+      width: 90%; 
+      max-width: 420px; 
+      text-align: center; 
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4); 
+    }
+    .logo { 
+      font-size: 56px; 
+      font-weight: 900; 
+      color: #E63946; 
+      margin-bottom: 8px; 
+      letter-spacing: 4px; 
+    }
+    .tagline { 
+      color: #555; 
+      font-size: 16px; 
+      margin-bottom: 30px; 
+      font-weight: 500;
+    }
+    input { 
+      width: 100%; 
+      padding: 18px; 
+      margin: 12px 0; 
+      border-radius: 14px; 
+      border: 2px solid #eee; 
+      font-size: 17px; 
+      transition: 0.3s; 
+    }
+    input:focus { 
+      border-color: #E63946; 
+      outline: none; 
+      box-shadow: 0 0 0 4px rgba(230,57,70,0.15);
+    }
+    button { 
+      width: 100%; 
+      padding: 18px; 
+      margin: 25px 0 10px; 
+      border-radius: 14px; 
+      background: #E63946; 
+      color: white; 
+      border: none; 
+      font-size: 19px; 
+      font-weight: bold; 
+      cursor: pointer; 
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #c1121f;
+      transform: translateY(-2px);
+    }
+    .link { 
+      color: #E63946; 
+      font-weight: bold; 
+      cursor: pointer; 
+      text-decoration: underline; 
+    }
+    .success { 
+      background: #d4edda; 
+      color: #155724; 
+      padding: 16px; 
+      border-radius: 12px; 
+      margin: 15px 0; 
+      font-weight: bold; 
+      font-size: 15px;
+    }
+    .error { 
+      background: #f8d7da; 
+      color: #721c24; 
+      padding: 16px; 
+      border-radius: 12px; 
+      margin: 15px 0; 
+      font-weight: bold;
+      font-size: 15px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo">SpareLink</div>
+    <p class="tagline">Nigeria's #1 Auto Parts Empire</p>
+    <h2 style="margin:25px 0 10px; color:#222; font-size:24px;">Create Your Account</h2>
+
+    <input type="text" id="full_name" placeholder="Full Name (e.g. Chukwudi Okeke)" required />
+    <input type="email" id="email" placeholder="Email Address" required />
+    <input type="tel" id="phone" placeholder="+234 803 123 4567" required />
+    <input type="password" id="password" placeholder="Create Strong Password" required />
+
+    <button onclick="register()">Join the Empire</button>
+
+    <div id="status"></div>
+
+    <p style="margin-top:30px; font-size:16px;">
+      Already ruling? 
+      <span class="link" onclick="window.location.href='login.html'">Login Here</span>
+    </p>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000/api";
+
+    async function register() {
+      const full_name = document.getElementById("full_name").value.trim();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const phone = document.getElementById("phone").value.trim();
+      const password = document.getElementById("password").value;
+
+      // Basic validation
+      if (!full_name || !email || !phone || !password) {
+        showMessage("All fields are required", "error");
+        return;
+      }
+      if (password.length < 6) {
+        showMessage("Password must be at least 6 characters", "error");
+        return;
+      }
+      if (!email.includes("@") || !email.includes(".")) {
+        showMessage("Enter a valid email", "error");
+        return;
+      }
+
+      const payload = {
+        full_name,
+        email,
+        phone,
+        password,
+        role: "merchant_admin"
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/register/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.access) {
+          // SUCCESS — SAVE DATA & ENTER EMPIRE
+          localStorage.setItem("access_token", data.access);
+          localStorage.setItem("refresh_token", data.refresh || "");
+          localStorage.setItem("user_role", "merchant_admin");
+          localStorage.setItem("user_name", full_name);
+          localStorage.setItem("user_phone", phone);
+          localStorage.setItem("user_email", email);
+
+          showMessage("Welcome to the Empire, Boss! Entering your kingdom...", "success");
+
+          // INSTANT REDIRECT TO DASHBOARD
+          setTimeout(() => {
+            window.location.href = "dashboard.html";  // YOUR FINAL DASHBOARD
+          }, 1800);
+
+        } else {
+          // Show server error
+          const errorMsg = data.error || data.detail || data.email || data.phone || "Registration failed";
+          showMessage(errorMsg, "error");
+        }
+      } catch (err) {
+        showMessage("No connection. Check your internet or server.", "error");
+      }
+    }
+
+    function showMessage(text, type) {
+      const status = document.getElementById("status");
+      status.innerHTML = `<div class="${type}">${text}</div>`;
+      status.scrollIntoView({ behavior: "smooth" });
+    }
+
+    // Auto-focus first field
+    document.getElementById("full_name").focus();
+  </script>
+</body>
+</html>
